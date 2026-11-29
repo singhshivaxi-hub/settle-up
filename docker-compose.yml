@@ -1,0 +1,38 @@
+name: settle-up
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: settleup-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: settleup
+      POSTGRES_PASSWORD: settleup
+      POSTGRES_DB: settleup
+    ports:
+      # host port 5433 avoids clashing with a Postgres already installed on the Mac
+      - "${PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U settleup -d settleup"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: settleup-pgadmin
+    restart: unless-stopped
+    profiles: ["tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@settleup.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
